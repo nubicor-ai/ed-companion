@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ED Command Centre</title>
+<meta name="claude:search" content="A hands-free emergency department command board. Speak or type a bed and its findings and it files them, scores risk, tracks trends, times rechecks and drafts handover and referral text. Dark plum and coral bed board with a focus-first list, patient sheets and treatment pathways. Also known as an ED whiteboard, bed tracker or handover tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: data:; script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#3b1d4d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Hyper;src:url(font.woff2) format('woff2');font-weight:200 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fbf7fc,#1d1026);--ink:light-dark(#2a1536,#f6edfa);--dim:light-dark(#6b5478,#bda8ca);--card:light-dark(#fff,#2b1a37);--line:light-dark(#e2d5e9,#452f55);--plum:light-dark(#3b1d4d,#351c46);--coral:#ff6f59;--coral-ink:#2a0d08;--lilac:light-dark(#d9bff0,#c9a7e8);
+--c3:light-dark(#d32f1c,#ff6f59);--c3i:light-dark(#fff,#2a0d08);--c2:light-dark(#f2a33a,#f5b04c);--c2i:#2e1a00;--c1:light-dark(#dcc6f0,#6d4a8a);--c1i:light-dark(#2a1536,#fff);--c0:light-dark(#cfe8e4,#24504d);--c0i:light-dark(#0d3633,#dff5f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Hyper,system-ui,sans-serif;overflow-x:clip;padding-bottom:172px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:10px;padding:0 14px}
+:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}li{list-style:none}
+h2{font-size:22px;line-height:1.15;font-weight:700}
+h3{font-size:17px;font-weight:700}
+.dim{color:var(--dim)}.sm{font-size:14px}
+.wrap{max-width:1180px;margin:auto;padding:0 16px}
+.btn{background:var(--card);border:1px solid var(--line);font-weight:600}
+.pri{background:var(--coral);color:var(--coral-ink);font-weight:700}
+.b3{background:var(--c3);color:var(--c3i)}.b2{background:var(--c2);color:var(--c2i)}.b1{background:var(--c1);color:var(--c1i)}.b0{background:var(--c0);color:var(--c0i)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--plum);color:#fff;padding:14px 0 0}
+header .top{display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;font-weight:700;flex:1;line-height:1.1}
+header .shift{font-size:14px;color:#e2cdf2;padding-top:2px}
+header button{color:#fff}
+#net{font-size:14px;color:#e2cdf2}
+nav{display:flex;gap:2px;margin-top:8px}
+nav button{flex:1 1 auto;color:#dcc6f0;border-radius:10px 10px 0 0;padding:0 6px;font-weight:600;font-size:15px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#demo{background:var(--lilac);color:#2a1536;font-size:15px}
+#demo .wrap{display:flex;gap:10px;align-items:center;padding-block:8px}#demo p{flex:1}
+#demo button{background:#2a1536;color:#fff;font-weight:600;flex:none}
+#code{background:var(--coral);color:var(--coral-ink)}
+#code .wrap{padding-block:12px;display:grid;gap:8px}
+#code .clock{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#code .row{display:flex;gap:8px;flex-wrap:wrap}#code button{background:#2a0d08;color:#fff;font-weight:600}
+</style>
+<header><div class="wrap">
+ <div class="top"><div style="flex:1"><h1>ED Command Centre</h1><div class="shift" id="shift"></div></div><button id="setb" aria-label="Settings">Settings</button></div>
+ <nav role="tablist"><button role="tab" data-v="board">Board</button><button role="tab" data-v="due">Due</button><button role="tab" data-v="tools">Tools</button><button role="tab" data-v="hand">Handover</button><button role="tab" data-v="guide">Guides</button></nav>
+</div></header>
+<div id="demo" hidden><div class="wrap"><p>Practice patients, all invented.</p><button id="real">Start real shift</button></div></div>
+<div id="code" hidden></div>
+<style>
+main.wrap{padding-top:18px}
+section.v{display:grid;gap:22px}
+.focus{border-radius:16px;padding:16px;display:grid;gap:10px;width:100%;text-align:left;line-height:1.35}
+.focus .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.focus .bed{font-size:38px;font-weight:800;line-height:1}
+.focus .who{font-size:17px;font-weight:600;flex:1}
+.focus .why{font-size:18px;font-weight:700}
+.focus .nx{border-top:1px solid currentColor;padding-top:10px;font-size:16px}
+.q{display:grid;gap:8px}
+.q button{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px 8px 8px;width:100%}
+
+.q .focus{grid-template-columns:minmax(0,1fr);gap:10px;padding:16px;border:0;border-radius:16px}.q .focus.b3{background:var(--c3)}.q .focus.b2{background:var(--c2)}.q .focus.b1{background:var(--c1)}.q .focus.b0{background:var(--c0)}
+.tag{border-radius:8px;font-weight:800;font-size:18px;height:44px;display:grid;place-items:center}
+.q b{display:block;font-weight:600;line-height:1.25}
+.cols{display:grid;gap:22px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.map{display:grid;gap:8px}.red{grid-template-columns:repeat(3,minmax(0,1fr))}.hdu{grid-template-columns:repeat(2,minmax(0,1fr))}
+.map button{border-radius:12px;padding:8px 10px;text-align:left;min-height:72px;display:grid;align-content:space-between;line-height:1.2}
+.map .e{border:1.5px dashed var(--line);color:var(--dim)}
+.map .r{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:18px}
+.map small{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.map .on{outline:3px solid var(--ink);outline-offset:2px}
+.zone{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.empty{padding:28px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:8px}
+.empty code{font:inherit;font-weight:700}
+.task{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.task .when{font-weight:700;font-variant-numeric:tabular-nums}.late{color:var(--c3)}
+pre.sb{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 Hyper,system-ui,sans-serif;margin:0;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+details.g{border-bottom:1px solid var(--line)}details.g summary{padding:14px 0;font-weight:700;font-size:17px;cursor:pointer;min-height:44px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start}
+.steps label{padding:10px 0}.steps input{width:24px;height:24px;margin:10px;accent-color:var(--coral)}
+.steps .ok{color:var(--dim);text-decoration:line-through}
+ol.plain{padding-left:22px;display:grid;gap:8px;padding-bottom:12px}ol.plain li{list-style:decimal}
+a{color:inherit;font-weight:600}
+</style>
+<main class="wrap" id="main"></main>
+<style>
+#dock{position:fixed;inset:auto 0 0 0;background:var(--plum);color:#fff;z-index:20;padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+#dock .wrap{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+#mic{width:72px;height:72px;border-radius:50%;background:#fff;color:#3b1d4d;padding:0;display:grid;place-items:center;position:relative}
+#mic svg{width:34px;height:34px}
+#mic.on{background:var(--coral);color:var(--coral-ink)}
+#mic.on::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--coral);transform:scale(var(--lv,1));opacity:.7}
+#heard{min-height:44px;font-size:16px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#heard b{color:#ffb3a6}
+#say{grid-column:1/-1;display:flex;gap:8px}
+#say input{flex:1;font-size:16px;height:46px;border-radius:12px;border:0;padding:0 14px;background:#fff;color:#2a1536}
+#say input::placeholder{color:#6b5478}
+#say button{background:var(--lilac);color:#2a1536;font-weight:700}
+#ask{grid-column:1/-1;display:flex;gap:8px}#ask[hidden]{display:none}#ask button{flex:1;background:var(--coral);color:var(--coral-ink);font-weight:700}#ask button+button{background:#fff;color:#2a1536}
+#undo{position:absolute;right:16px;top:-52px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 2px 10px #0005}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:720px;height:100%;max-height:100%;margin:0 0 0 auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0008}
+.sh{position:sticky;top:0;padding:12px 16px;display:flex;gap:12px;align-items:center;z-index:2}
+.sh .bed{font-size:32px;font-weight:800;line-height:1}.sh div{flex:1;font-weight:600;line-height:1.25}
+.sh button{color:inherit;border:1.5px solid currentColor;font-weight:700}
+.bd{padding:16px 16px 200px;display:grid;gap:22px}
+.vit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+.vit div{line-height:1.15}.vit strong{font-size:24px;font-weight:800;display:block;font-variant-numeric:tabular-nums}.vit .hot strong{color:var(--c3)}
+.al li{padding:10px 12px;border-radius:10px;margin-bottom:6px;font-weight:700;line-height:1.3}.al span{font-weight:400;display:block;font-size:15px}
+.ev{display:grid;grid-template-columns:74px minmax(0,1fr) 44px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.ev button{padding:0;color:var(--dim);font-size:22px}.wn{color:var(--c3);font-weight:600}
+.ag{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px}
+.ag summary{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;cursor:pointer;min-height:56px;line-height:1.3}.ag summary::-webkit-details-marker{display:none}.ag summary i{width:14px;height:14px;border-radius:50%}
+.ag summary b{display:block;font-size:14px;font-weight:600;color:var(--dim)}.ag summary span span{font-weight:700}
+.ag .in{padding:0 14px 14px 40px;display:grid;gap:8px}.ag .in li{padding:5px 0;line-height:1.4}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{border:1px solid var(--line);font-weight:700}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{position:relative}.chips input{position:absolute;opacity:0;inset:0}.chips span{display:grid;place-items:center;min-width:52px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-weight:700;background:var(--card)}.chips input:checked+span{background:var(--c3);color:var(--c3i)}.chips input:focus-visible+span{outline:3px solid var(--lilac)}
+.ck{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.ck input{width:24px;height:24px;margin:10px;accent-color:var(--coral)}
+.res{border-radius:14px;padding:16px;display:grid;gap:8px}.res h3{font-size:20px;line-height:1.25}
+.gl{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.f{display:grid;gap:6px}.f input,.f select{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;width:100%}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.sw input[type=checkbox]{width:28px;height:28px;accent-color:var(--coral)}
+.sw input[type=number]{width:86px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+progress{width:100%;height:10px;accent-color:var(--coral)}
+</style>
+<div id="dock"><div class="wrap">
+ <button id="undo" hidden>Undo</button>
+ <button id="mic" aria-label="Start listening" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+ <div id="heard" aria-live="polite">Say a bed, then what you see. “Red one, BP 90 by 60, pulse 120.”</div>
+ <div id="ask" hidden><button data-yes="1">Yes, save</button><button data-yes="0">No</button></div>
+ <form id="say" autocomplete="off"><input id="txt" aria-label="Type or dictate findings" placeholder="Or type: R1 BP 90/60 pulse 120"><button>Add</button></form>
+</div></div>
+<dialog id="sheet"></dialog>
+<script src="vosk.js" data-vosk></script><script src="kb.js"></script><script src="parse.js"></script><script src="engine.js"></script><script src="agents.js"></script><script src="grammar.js"></script><script src="voice.js"></script><script src="app.js"></script>
+</body></html>
